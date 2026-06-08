@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>詞語練習</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1521;--surface:#1a2235;--surface2:#222d42;--border:#2d3d5a;
+  --blue:#4a7fd4;--blue-light:#6b9be8;--blue-glow:rgba(74,127,212,0.3);
+  --green:#3db87a;--green-glow:rgba(61,184,122,0.25);
+  --red:#e05555;--red-glow:rgba(224,85,85,0.25);
+  --gold:#f0b429;--gold-glow:rgba(240,180,41,0.25);
+  --text:#e8edf5;--text-mid:#8fa3c0;--text-muted:#4d6080;--radius:14px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-weight:400;min-height:100vh;overflow-x:hidden;font-size:18px}
+
+/* ── SITE HEADER ── */
+.site-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100}
+.site-title{font-family:'Noto Serif TC',serif;font-size:18px;font-weight:700;color:var(--gold);flex:1}
+.site-sub{font-size:12px;color:var(--text-muted)}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:calc(100vh - 57px);flex-direction:column}
+.screen.active{display:flex}
+
+/* ── PORTAL (課次選單) ── */
+#portal{background:radial-gradient(ellipse at 30% 20%,rgba(74,127,212,.12) 0%,transparent 60%),var(--bg);padding:32px 20px;align-items:center}
+.portal-heading{text-align:center;margin-bottom:28px}
+.portal-heading h2{font-family:'Noto Serif TC',serif;font-size:26px;font-weight:700;margin-bottom:6px}
+.portal-heading p{font-size:14px;color:var(--text-muted)}
+.lessons-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;width:100%;max-width:600px}
+.lesson-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 14px;cursor:pointer;transition:all .2s;text-align:center}
+.lesson-card:hover:not(.locked){border-color:var(--blue);background:var(--surface2);transform:translateY(-2px)}
+.lesson-card.locked{opacity:.35;cursor:default}
+.lesson-card.pinyin-card{border-color:var(--border);background:var(--surface)}
+.lesson-card.pinyin-card:hover{border-color:var(--blue);background:var(--surface2);transform:translateY(-2px)}
+.lesson-card .d-num{font-size:13px;font-family:monospace;color:var(--blue-light);margin-bottom:6px;letter-spacing:1px}
+.lesson-card .d-title{font-size:14px;font-weight:500;line-height:1.4}
+.portal-credit{margin-top:32px;font-size:12px;color:var(--text-muted);text-align:center;line-height:2}
+
+/* ── LESSON HOME ── */
+#lesson-home{background:radial-gradient(ellipse at 30% 20%,rgba(74,127,212,.12) 0%,transparent 60%),var(--bg);padding:28px 20px;align-items:center}
+.lesson-home-header{text-align:center;margin-bottom:28px;width:100%;max-width:460px}
+.lesson-badge{display:inline-block;background:var(--blue-glow);border:1px solid var(--blue);color:var(--blue-light);font-size:12px;letter-spacing:3px;padding:5px 16px;border-radius:20px;margin-bottom:14px;cursor:pointer}
+.lesson-badge:hover{background:var(--blue);color:#fff}
+.lesson-title{font-family:'Noto Serif TC',serif;font-size:28px;font-weight:700;line-height:1.4;margin-bottom:6px}
+.lesson-title span{color:var(--blue-light)}
+.lesson-info{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:460px;margin-bottom:22px;font-size:14px;color:var(--text-mid);line-height:1.8}
+.modes-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:460px}
+.mode-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 14px;cursor:pointer;transition:all .2s;text-align:center;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mode-btn:hover{border-color:var(--blue);background:var(--surface2);transform:translateY(-2px)}
+.mode-btn.tone-btn{background:var(--surface);border-color:var(--border)}
+.mode-btn.tone-btn:hover{background:var(--surface2);border-color:var(--blue);transform:translateY(-2px)}
+.mode-icon{font-size:36px;margin-bottom:10px}
+.mode-name{font-size:20px;font-weight:700;margin-bottom:0}
+.mode-desc{display:none}
+
+/* ── GAME HEADER ── */
+.game-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:57px;z-index:50}
+.back-btn{background:none;border:none;color:var(--text-mid);font-size:22px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:all .15s}
+.back-btn:hover{color:var(--text);background:var(--surface2)}
+.game-title{font-size:17px;font-weight:500;flex:1}
+.progress-bar{height:5px;background:var(--border);border-radius:3px;flex:1;overflow:hidden;min-width:40px}
+.progress-fill{height:100%;background:var(--blue);border-radius:3px;transition:width .4s}
+.score-badge{background:var(--surface2);border:1px solid var(--border);color:var(--gold);font-size:14px;padding:5px 12px;border-radius:20px;white-space:nowrap}
+.game-body{padding:24px 18px;max-width:520px;margin:0 auto;width:100%;flex:1}
+
+/* ── FLASHCARDS ── */
+.fc-counter{text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:16px;letter-spacing:1px}
+.fc-wrap{perspective:1000px;margin-bottom:18px}
+.fc-card{width:100%;height:360px;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.fc-card.flipped{transform:rotateY(180deg)}
+.fc-front,.fc-back{position:absolute;inset:0;background:var(--surface);border:1px solid var(--border);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;padding:24px}
+.fc-back{transform:rotateY(180deg);background:var(--surface2);border-color:var(--blue)}
+.fc-hint{font-size:12px;letter-spacing:2px;color:var(--text-muted);margin-bottom:10px}
+.fc-ruby-pair{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px}
+.fc-ruby-py{font-size:17px;color:var(--blue-light);font-family:'Noto Sans TC',sans-serif;font-weight:600;letter-spacing:0.5px;line-height:1.4;text-align:center;min-width:1em}
+.fc-ruby-ch{font-family:'Noto Serif TC',serif;font-size:42px;font-weight:700;color:var(--text);line-height:1.2;text-align:center}
+.fc-ruby-punct{font-family:'Noto Serif TC',serif;font-size:36px;font-weight:700;color:var(--text);line-height:1.2;align-self:flex-start;padding-top:4px}
+.fc-char{font-family:'Noto Serif TC',serif;font-size:52px;font-weight:700;color:var(--text);margin-bottom:6px;text-align:center;line-height:1.2}
+.fc-pinyin{font-size:19px;color:var(--blue-light);margin-bottom:4px;letter-spacing:1px}
+.fc-meaning{font-size:17px;color:var(--text-mid);text-align:center}
+.fc-example{font-size:24px;color:var(--text-muted);margin-top:8px;text-align:center;line-height:1.7}
+.fc-sound-row{display:flex;justify-content:center;margin-bottom:16px}
+.fc-sound-btn{background:var(--blue-glow);border:1px solid var(--blue);color:var(--blue-light);border-radius:50%;width:52px;height:52px;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.fc-sound-btn:hover{background:var(--blue);color:#fff}
+.fc-sound-btn.playing{animation:pulse .6s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 0 var(--blue-glow)}to{box-shadow:0 0 0 12px transparent}}
+.fc-controls{display:flex;gap:12px;justify-content:center}
+.fc-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px 24px;border-radius:12px;font-size:15px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+.fc-btn.next{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ── MEMORY ── */
+.mm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.mm-tile{width:100%;aspect-ratio:1;min-height:100px;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:all .2s;text-align:center;padding:12px;line-height:1.4;position:relative;overflow:hidden}
+.mm-tile::before{content:'';position:absolute;inset:0;background:var(--surface2);transition:opacity .25s;opacity:1}
+.mm-tile.revealed::before,.mm-tile.matched::before{opacity:0}
+.mm-tile.matched{border-color:var(--green);background:rgba(61,184,122,.1)}
+.mm-tile.wrong{border-color:var(--red);animation:shake .3s}
+.mm-tile-inner{position:relative;z-index:1;font-size:30px}
+.mm-tile:hover:not(.matched){border-color:var(--blue)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.mm-stats{display:flex;justify-content:space-between;font-size:14px;color:var(--text-mid);margin-bottom:16px}
+
+/* ── TONE QUIZ (gold theme) ── */
+.tq-char-box{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:32px 24px;text-align:center;margin-bottom:16px}
+.tq-char{font-family:'Noto Serif TC',serif;font-size:64px;font-weight:700;color:var(--gold);line-height:1;margin-bottom:4px}
+.tq-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.tq-btn{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 10px;font-size:24px;color:var(--text);cursor:pointer;transition:all .15s;text-align:center;font-family:'Noto Sans TC',sans-serif;letter-spacing:1px}
+.tq-btn:hover:not(:disabled){border-color:var(--gold);background:rgba(240,180,41,0.08)}
+.tq-btn.selected{background:rgba(240,180,41,0.15);border-color:var(--gold);color:var(--gold);transform:scale(1.03)}.tq-btn.correct{background:var(--green-glow);border-color:var(--green);color:#7de8b0}
+.tq-btn.wrong{background:var(--red-glow);border-color:var(--red);color:#ff8a8a}
+.tq-submit{background:var(--gold);color:#1a1000;border:none;border-radius:12px;padding:15px;width:100%;font-size:16px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:700}
+.tq-submit:disabled{opacity:.4;cursor:default}
+
+/* ── NUMBER DICTATION (inside tone quiz screen) ── */
+.nd-card{background:rgba(240,180,41,0.08);border:2px solid var(--gold);border-radius:20px;padding:32px 24px;text-align:center;margin-bottom:18px;cursor:pointer;position:relative}
+.nd-question{font-size:22px;color:var(--gold);font-weight:700;margin-bottom:8px;letter-spacing:4px}
+.nd-hint{font-size:12px;color:var(--text-muted);letter-spacing:2px}
+.nd-answer{font-size:28px;font-weight:700;color:var(--text);display:none;margin-top:12px}
+.nd-pinyin{font-size:20px;color:var(--blue-light);margin-top:6px;display:none}
+.nd-sound-row{display:flex;justify-content:center;gap:12px;margin-bottom:16px}
+.nd-btn-row{display:flex;gap:10px;margin-bottom:10px}
+.nd-btn{background:rgba(240,180,41,0.12);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:12px 18px;font-size:15px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;flex:1;transition:all .15s}
+.nd-btn:hover{background:rgba(240,180,41,0.25)}
+.nd-counter{font-size:12px;color:var(--text-muted);text-align:center;letter-spacing:1px;margin-bottom:10px}
+.nd-mode-tabs{display:flex;gap:10px;margin-bottom:20px}
+.nd-tab{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-mid);font-size:14px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;text-align:center;transition:all .15s}
+.nd-tab.active{border-color:var(--gold);background:rgba(240,180,41,0.1);color:var(--gold)}
+
+/* ── DIALOGUE ── */
+.df-prompt{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;font-size:24px;color:var(--text);margin-bottom:16px;line-height:1.8;text-align:center}
+.df-label{font-size:14px;color:var(--text-muted);letter-spacing:2px;display:block;margin-bottom:8px}
+.df-choices{display:flex;flex-direction:column;gap:11px;margin-bottom:14px}
+.df-choice{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:24px 18px;font-size:24px;cursor:pointer;transition:all .2s;text-align:center;font-family:'Noto Sans TC',sans-serif;color:var(--text)}
+.df-choice:hover:not(.disabled){border-color:var(--blue);background:var(--surface2)}
+.df-choice.correct{background:var(--green-glow);border-color:var(--green);color:#7de8b0}
+.df-choice.wrong{background:var(--red-glow);border-color:var(--red);color:#ff8a8a}
+.df-choice.disabled{cursor:default}
+.df-feedback{border-radius:12px;padding:14px 16px;font-size:15px;margin-top:10px;line-height:1.7;display:none}
+.df-feedback.correct{background:var(--green-glow);border:1px solid var(--green);color:var(--green)}
+.df-feedback.wrong{background:var(--red-glow);border:1px solid var(--red);color:#ff8a8a}
+
+/* ── SENTENCE ── */
+.s2-prompt{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;font-size:22px;color:var(--text);margin-bottom:16px;line-height:1.8}
+.s2-answer-area{min-height:120px;background:var(--surface);border:2px dashed var(--border);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;transition:border-color .2s}
+.s2-answer-area.has-content{border-color:var(--blue)}
+.s2-tile{background:var(--blue);color:#fff;border-radius:10px;padding:12px 18px;cursor:pointer;user-select:none;text-align:center}
+.s2-tile .tile-cn{font-size:24px;font-weight:500}
+.s2-tile .tile-py{font-size:13px;opacity:.8;margin-top:2px}
+.s2-bank{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.s2-bank-tile{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:12px 18px;cursor:pointer;user-select:none;text-align:center}
+.s2-bank-tile .tile-cn{font-size:24px;font-weight:500}
+.s2-bank-tile .tile-py{font-size:13px;color:var(--text-muted);margin-top:2px}
+.s2-bank-tile:hover:not(.used){border-color:var(--blue)}
+.s2-bank-tile.used{opacity:.25;pointer-events:none}
+.s2-actions{display:flex;gap:10px}
+.s2-check{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:13px 24px;font-size:15px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;flex:1}
+.s2-clear{background:var(--surface2);color:var(--text-mid);border:1px solid var(--border);border-radius:10px;padding:13px 18px;font-size:15px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+.s2-feedback{border-radius:10px;padding:14px 16px;font-size:15px;margin-top:12px;line-height:1.8;display:none}
+.s2-feedback.correct{background:var(--green-glow);border:1px solid var(--green);color:var(--green)}
+.s2-feedback.wrong{background:var(--red-glow);border:1px solid var(--red);color:#ff8a8a}
+
+/* ── RESULT ── */
+.result-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center}
+.result-circle{width:130px;height:130px;border-radius:50%;background:var(--surface);border:3px solid var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:24px;box-shadow:0 0 40px var(--blue-glow)}
+.result-score{font-size:40px;font-weight:700;color:var(--blue-light)}
+.result-total{font-size:13px;color:var(--text-muted)}
+.result-msg{font-size:22px;font-weight:500;margin-bottom:8px}
+.result-sub{font-size:14px;color:var(--text-mid);margin-bottom:32px}
+.result-btns{display:flex;flex-direction:column;gap:11px;width:100%;max-width:280px}
+.result-retry{background:var(--blue);color:#fff;border:none;border-radius:12px;padding:15px;font-size:16px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+.result-home{background:var(--surface);color:var(--text-mid);border:1px solid var(--border);border-radius:12px;padding:15px;font-size:16px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+
+/* ── PINYIN CHART ── */
+#pinyin-chart{background:var(--bg);overflow:auto}
+.py-chart-wrap{padding:20px 10px;max-width:100%;overflow-x:auto}
+.py-table{border-collapse:collapse;min-width:700px;font-size:13px}
+.py-table th,.py-table td{border:1px solid var(--border);padding:6px 8px;text-align:center;min-width:42px}
+.py-table thead th{background:#0d3a4a;color:#4dd8f0;font-weight:600;font-size:12px;letter-spacing:.5px}
+.py-table tbody td:first-child{background:#0d3a4a;color:#4dd8f0;font-weight:600;font-size:12px}
+.py-cell{cursor:pointer;border-radius:6px;padding:4px 2px;transition:background .15s;position:relative}
+.py-cell:hover{background:rgba(74,127,212,.25)}
+.py-cell.empty{cursor:default;color:transparent}
+/* tone popup */
+.tone-popup{position:fixed;background:var(--surface2);border:2px solid var(--gold);border-radius:16px;padding:18px 22px;z-index:999;box-shadow:0 8px 40px rgba(0,0,0,.6);min-width:220px;display:none}
+.tone-popup h3{font-size:18px;color:var(--gold);margin-bottom:12px;text-align:center}
+.tone-popup .tone-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tone-pill{background:var(--surface);border:1px solid var(--border);border-radius:30px;padding:8px 16px;font-size:16px;cursor:pointer;color:var(--text);transition:all .15s;letter-spacing:1px}
+.tone-pill:hover{border-color:var(--blue);background:var(--blue-glow);color:var(--blue-light)}
+.tone-popup-close{position:absolute;top:8px;right:12px;background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer}
+.py-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--text-muted);margin-bottom:12px;padding:0 10px}
+
+.q-num{font-size:12px;color:var(--text-muted);letter-spacing:2px;margin-bottom:14px}
+/* ── EMOJI MEMORY ── */
+.mm-tile-emoji{font-size:80px;line-height:1}
+.mm-tile-cn{font-size:32px;font-weight:600;margin-top:2px}
+@keyframes pop{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+
+/* ── 課堂用語 FLASHCARD ── */
+.cl-fc-char{font-family:'Noto Serif TC',serif;font-size:38px;font-weight:700;color:var(--text);margin-bottom:8px;text-align:center;line-height:1.3}
+.cl-fc-pinyin{font-size:16px;color:var(--blue-light);margin-bottom:6px;letter-spacing:1px;text-align:center}
+.cl-fc-meaning{font-size:20px;color:var(--text-mid);text-align:center}
+
+/* ── 口說練習 SPEAKING PRACTICE ── */
+.sp-phrase-box{background:var(--surface2);border:2px solid var(--blue);border-radius:18px;padding:28px 20px;text-align:center;margin-bottom:20px}
+.sp-phrase-zh{font-family:'Noto Serif TC',serif;font-size:32px;font-weight:700;color:var(--text);margin-bottom:8px;line-height:1.4}
+.sp-phrase-py{font-size:15px;color:var(--blue-light);letter-spacing:1px;margin-bottom:4px}
+.sp-phrase-jp{font-size:16px;color:var(--text-muted)}
+.sp-phrase-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:20px}
+.sp-nav-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-mid);border-radius:10px;padding:8px 18px;font-size:15px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .15s}
+.sp-nav-btn:hover{border-color:var(--blue);color:var(--text)}
+.sp-phrase-count{font-size:13px;color:var(--text-muted);letter-spacing:1px}
+.sp-controls{display:flex;gap:12px;justify-content:center;margin-bottom:20px}
+.sp-mic-btn{background:var(--blue-glow);border:2px solid var(--blue);color:var(--blue-light);border-radius:50%;width:72px;height:72px;font-size:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.sp-mic-btn:hover{background:var(--blue);color:#fff}
+.sp-mic-btn.recording{background:var(--red-glow);border-color:var(--red);color:var(--red);animation:pulse .6s infinite alternate}
+.sp-submit-btn{background:var(--green);border:none;color:#fff;border-radius:14px;padding:0 24px;font-size:16px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:700;transition:all .2s;opacity:.5;pointer-events:none}
+.sp-submit-btn.ready{opacity:1;pointer-events:auto}
+.sp-transcript-box{background:var(--surface);border:2px dashed var(--border);border-radius:14px;padding:18px;min-height:60px;margin-bottom:16px;font-size:22px;color:var(--text);text-align:center;position:relative;transition:border-color .2s}
+.sp-transcript-box.has-text{border-color:var(--blue)}
+.sp-transcript-placeholder{color:var(--text-muted);font-size:15px;letter-spacing:1px}
+.sp-clear-btn{background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;display:none;margin-bottom:16px}
+.sp-clear-btn.visible{display:inline-block}
+.sp-finish-btn{background:var(--green);border:none;color:#fff;border-radius:24px;padding:12px 32px;font-size:17px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;display:none;letter-spacing:1px;box-shadow:0 2px 10px var(--green-glow);transition:all .15s}
+.sp-finish-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.sp-finish-btn.visible{display:inline-block}
+.sp-result-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;display:none}
+.sp-result-box.visible{display:block}
+.sp-score-row{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.sp-score-circle{width:70px;height:70px;border-radius:50%;border:3px solid var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+.sp-score-num{font-size:24px;font-weight:700;color:var(--blue-light)}
+.sp-score-max{font-size:11px;color:var(--text-muted)}
+.sp-score-comment{font-size:17px;color:var(--green);font-weight:500;line-height:1.5}
+.sp-tips{font-size:14px;color:var(--text-mid);line-height:1.9;padding-left:4px}
+.sp-tips li{margin-bottom:4px}
+.sp-loading{text-align:center;padding:20px;color:var(--text-muted);font-size:14px;display:none}
+.sp-loading.visible{display:block}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.sp-spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
+.dg-result{min-height:28px;transition:color .2s}.dg-result.correct{color:var(--green)}.dg-result.wrong{color:var(--red)}
+
+/* 中文打字練習嵌入 */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;background:#1a1a2e;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:2rem 1rem}
+#app{background:#16213e;border-radius:20px;padding:2rem;max-width:760px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.5);border:1px solid #0f3460}
+
+h1{font-size:24px;font-weight:700;color:#e2e8f0;margin-bottom:4px;letter-spacing:1px}
+.sub{font-size:13px;color:#64748b;margin-bottom:1.5rem}
+
+/* Start Screen */
+.start-card{background:#0f3460;border-radius:16px;padding:2.5rem;text-align:center;margin-bottom:1rem;border:1px solid #1e5799}
+.start-card p{font-size:15px;color:#94a3b8;margin-bottom:1.5rem;line-height:1.8}
+.tog{font-size:14px;color:#94a3b8;display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:1.5rem;user-select:none}
+.tog input{accent-color:#4d9de0;width:16px;height:16px}
+
+/* Stats bar */
+.stats{display:flex;gap:10px;margin-bottom:1rem}
+.st{flex:1;background:#0f3460;border-radius:12px;padding:12px;text-align:center;border:1px solid #1e5799}
+.stn{font-size:26px;font-weight:700;color:#e2e8f0}
+.stl{font-size:11px;color:#64748b;margin-top:2px;letter-spacing:.5px}
+
+/* Display area - KTV style */
+.darea{background:#0a0a1a;border-radius:14px;padding:1.5rem 1.5rem 1rem;margin-bottom:1rem;min-height:130px;border:1px solid #0f3460;position:relative}
+.dtitle{font-size:12px;color:#4d9de0;margin-bottom:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.cw{display:flex;flex-wrap:wrap;align-items:flex-start;gap:2px 0}
+
+/* Character cells */
+.ch{display:inline-flex;flex-direction:column;align-items:center;margin:2px 3px;transition:transform .1s}
+.hz{font-size:32px;line-height:1.15;padding:2px 5px;border-radius:5px;transition:color .12s,background .12s,text-shadow .12s}
+.py{font-size:10px;min-height:14px;text-align:center;letter-spacing:.3px;transition:color .12s}
+
+/* States */
+.ch.pending .hz{color:#334155}
+.ch.pending .py{color:#1e3a5f}
+
+.ch.cur .hz{color:#fff;background:#4d9de0;text-shadow:0 0 12px rgba(77,157,224,.8);animation:pulse .8s ease-in-out infinite}
+.ch.cur .py{color:#7eb8e8}
+
+.ch.correct .hz{color:#60c8ff;text-shadow:0 0 8px rgba(96,200,255,.5)}
+.ch.correct .py{color:#2a6a9a}
+
+.ch.wrong .hz{color:#ff6b8a;text-shadow:0 0 8px rgba(255,107,138,.6)}
+.ch.wrong .py{color:#7a2030}
+
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(77,157,224,.4)}50%{box-shadow:0 0 0 6px rgba(77,157,224,0)}}
+
+/* Input */
+.inp-wrap{position:relative;margin-bottom:.75rem}
+textarea#inp{width:100%;padding:14px 18px;font-size:20px;border-radius:12px;border:2px solid #0f3460;background:#0a0a1a;color:#e2e8f0;outline:none;resize:none;height:64px;overflow:hidden;font-family:inherit;display:block;transition:border-color .2s,box-shadow .2s}
+textarea#inp:focus{border-color:#4d9de0;box-shadow:0 0 0 4px rgba(77,157,224,.15)}
+.hint{font-size:12px;color:#334155;line-height:1.6;margin-bottom:1rem}
+
+/* Output button */
+.btn-out{width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#4d9de0,#185FA5);color:#fff;cursor:pointer;font-size:16px;font-family:inherit;font-weight:700;letter-spacing:1px;transition:opacity .2s,transform .1s;margin-bottom:.5rem}
+.btn-out:hover{opacity:.9}
+.btn-out:active{transform:scale(.98)}
+
+/* Result */
+.rc{background:#0f3460;border-radius:16px;padding:2.5rem;text-align:center;border:1px solid #1e5799}
+.rc-label{font-size:13px;color:#64748b;letter-spacing:1px;margin-bottom:.5rem}
+.big{font-size:64px;font-weight:700;color:#60c8ff;margin:.25rem 0;text-shadow:0 0 20px rgba(96,200,255,.4)}
+.big span{font-size:22px;font-weight:400;color:#94a3b8}
+.enc{font-size:20px;font-weight:700;color:#ffd166;margin:1rem 0 .5rem;letter-spacing:.5px}
+.meta{font-size:14px;color:#64748b;margin-bottom:1.5rem}
+.meta b{color:#94a3b8}
+.btns{display:flex;gap:12px;justify-content:center}
+button.btnp{padding:12px 32px;border-radius:12px;border:none;background:linear-gradient(135deg,#4d9de0,#185FA5);color:#fff;cursor:pointer;font-size:15px;font-family:inherit;font-weight:700;transition:opacity .2s}
+button.btns2{padding:12px 24px;border-radius:12px;border:2px solid #0f3460;background:transparent;color:#94a3b8;cursor:pointer;font-size:15px;font-family:inherit;transition:background .2s}
+button.btnp:hover{opacity:.85}
+button.btns2:hover{background:#0f3460}
+
+.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+
+/* Streak flash */
+.correct-flash{animation:flash .25s ease-out}
+@keyframes flash{0%{background:#0d2a1a}100%{background:#0a0a1a}}
+
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="site-title">詞語練習</div>
+    <div class="site-sub">跑馬燈 458 詞</div>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════
+     總複習－詞語 SCREEN
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="vocab-marquee-screen" style="flex-direction:column;width:100%;position:fixed;top:57px;left:0;z-index:10;height:calc(100vh - 57px)">
+
+  <!-- MENU -->
+  <div id="vm-menu" style="display:flex;flex-direction:column;align-items:center;gap:48px;padding:48px 20px;height:100%;background:radial-gradient(ellipse at 30% 20%,rgba(74,127,212,.12) 0%,transparent 60%),var(--bg)">
+    <div style="text-align:center">
+      <div class="lesson-badge" onclick="showPortal()">← 所有課次</div>
+      <h2 style="font-family:'Noto Serif TC',serif;font-size:26px;font-weight:700;color:var(--text);margin-bottom:6px;margin-top:14px">總複習－詞語</h2>
+      <p style="font-size:14px;color:var(--text-muted)">458 個詞語・跑馬燈練習</p>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;justify-content:center">
+      <button onclick="vmStartMode('pinyin')" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px 48px;font-family:'Noto Sans TC',sans-serif;font-size:22px;font-weight:700;color:var(--text);cursor:pointer;min-width:180px">拼音</button>
+      <button onclick="vmStartMode('word')" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px 48px;font-family:'Noto Sans TC',sans-serif;font-size:22px;font-weight:700;color:var(--text);cursor:pointer;min-width:180px">詞語</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="vm-game" style="display:none;flex-direction:column;height:100%">
+    <!-- header -->
+    <div class="game-header" style="flex-shrink:0">
+      <button class="back-btn" onclick="vmGoMenu()">←</button>
+      <div class="game-title" id="vm-mode-label">拼音</div>
+      <div class="progress-bar"><div class="progress-fill" id="vm-progress-fill"></div></div>
+      <div class="score-badge" id="vm-counter">1 / 419</div>
+    </div>
+    <!-- stage fills remaining space -->
+    <div id="vm-stage" style="flex:1;position:relative;overflow:hidden;background:var(--surface);margin:20px;border-radius:20px;border:1px solid var(--border)">
+      <div id="vm-lesson-tag" style="position:absolute;top:14px;left:16px;background:var(--blue-glow);border:1px solid var(--blue);color:var(--blue-light);font-size:12px;font-weight:700;padding:4px 13px;border-radius:20px;letter-spacing:1px;pointer-events:none;z-index:2">D1</div>
+      <div id="vm-marquee-el" style="position:absolute;top:50%;white-space:nowrap;font-weight:900;pointer-events:none;will-change:transform;visibility:hidden"></div>
+    </div>
+    <!-- bottom bar -->
+    <div style="flex-shrink:0;padding:16px 20px 24px;display:flex;align-items:center;justify-content:center;gap:20px">
+      <button onclick="vmSpeakCurrent()" style="display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:50%;width:80px;height:80px;font-size:28px;flex-shrink:0">🔊</button>
+      <button id="vm-next-btn" onclick="vmDoNext()" disabled style="background:var(--blue);border:none;border-radius:40px;height:80px;padding:0 48px;font-size:1.5rem;color:#fff;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:700;letter-spacing:2px;flex-shrink:0;opacity:0.3;white-space:nowrap">下一個 ↓</button>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div id="vm-done" style="display:none;flex-direction:column;align-items:center;gap:24px;padding:48px 20px;text-align:center;height:100%;background:radial-gradient(ellipse at 30% 20%,rgba(61,184,122,.1) 0%,transparent 60%),var(--bg)">
+    <div style="font-size:5rem">🎉</div>
+    <div style="font-family:'Noto Serif TC',serif;font-size:2rem;font-weight:700;color:var(--text)">完成了！</div>
+    <div style="color:var(--text-mid)">全部 458 個詞語都練習完畢</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:8px">
+      <button onclick="vmRestartSame()" style="background:var(--blue);color:#fff;border:none;border-radius:40px;padding:14px 36px;font-size:1rem;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">再練一次</button>
+      <button onclick="vmGoMenu()" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:40px;padding:14px 36px;font-size:1rem;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">回選單</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const VM_CARDS = [{"word": "名字", "lesson": 1, "lesson_title": "台灣華語介紹、名字、禮貌用語", "pinyin": "míng zi"}, {"word": "禮貌", "lesson": 2, "lesson_title": "禮貌、稱呼、興趣喜好", "pinyin": "lǐ mào"}, {"word": "稱呼", "lesson": 2, "lesson_title": "禮貌、稱呼、興趣喜好", "pinyin": "chēng hū"}, {"word": "興趣", "pinyin": "xìng qù", "lesson": 2, "lesson_title": "禮貌、稱呼、興趣喜好"}, {"word": "喜好", "pinyin": "xǐ hào", "lesson": 2, "lesson_title": "禮貌、稱呼、興趣喜好"}, {"word": "自我介紹", "lesson": 2, "lesson_title": "禮貌、稱呼、興趣喜好", "pinyin": "zì wǒ jiè shào"}, {"word": "國籍", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "guó jí"}, {"word": "出身地", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "chū shēn dì"}, {"word": "天氣", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "tiān qì"}, {"word": "數字", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "shù zì"}, {"word": "日本", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "rì běn"}, {"word": "美國", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "měi guó"}, {"word": "韓國", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "hán guó"}, {"word": "越南", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "yuè nán"}, {"word": "中國", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "zhōng guó"}, {"word": "印尼", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "yìn ní"}, {"word": "知道", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "zhī dào"}, {"word": "住在", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "zhù zài"}, {"word": "感受", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "gǎn shòu"}, {"word": "晴天", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "qíng tiān"}, {"word": "多雲", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "duō yún"}, {"word": "陰天", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "yīn tiān"}, {"word": "打雷", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "dǎ léi"}, {"word": "下雪", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "xià xuě"}, {"word": "下雨", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "xià yǔ"}, {"word": "大風", "lesson": 3, "lesson_title": "國籍、出身地、天氣、數字", "pinyin": "dà fēng"}, {"word": "組合", "lesson": 4, "lesson_title": "日期時間，日常活動，問句式打招呼，邀約", "pinyin": "zǔ hé"}, {"word": "說感受", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "shuō gǎn shòu"}, {"word": "購物", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "gòu wù"}, {"word": "成績", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "chéng jī"}, {"word": "商場", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "shāng chǎng"}, {"word": "百貨公司", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "bǎi huò gōng sī"}, {"word": "新款", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "xīn kuǎn"}, {"word": "零錢", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "líng qián"}, {"word": "生日禮物", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "shēng rì lǐ wù"}, {"word": "蛋糕", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "dàn gāo"}, {"word": "紅色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hóng sè"}, {"word": "綠色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "lǜ sè"}, {"word": "黃色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "huáng sè"}, {"word": "藍色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "lán sè"}, {"word": "黑色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hēi sè"}, {"word": "白色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "bái sè"}, {"word": "彩色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "cǎi sè"}, {"word": "顏色", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "yán sè"}, {"word": "純棉", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "chún mián"}, {"word": "一起", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "yī qǐ"}, {"word": "發票", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "fā piào"}, {"word": "點數", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "diǎn shù"}, {"word": "一共", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "yī gòng"}, {"word": "非常", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "fēi cháng"}, {"word": "不太", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "bù tài"}, {"word": "好吃", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hǎo chī"}, {"word": "好喝", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hǎo hē"}, {"word": "好聽", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hǎo tīng"}, {"word": "好玩", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hǎo wán"}, {"word": "好用", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "hǎo yòng"}, {"word": "高興", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "gāo xìng"}, {"word": "簡單", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "jiǎn dān"}, {"word": "便宜", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "biàn yí"}, {"word": "漂亮", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "piào liang"}, {"word": "可愛", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "kě ài"}, {"word": "覺得", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "jué dé"}, {"word": "上班", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "shàng bān"}, {"word": "下班", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "xià bān"}, {"word": "加班", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "jiā bān"}, {"word": "上學", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "shàng xué"}, {"word": "放學", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "fàng xué"}, {"word": "回來", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "huí lái"}, {"word": "出去", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "chū qù"}, {"word": "逛街", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "guàng jiē"}, {"word": "網購", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "wǎng gòu"}, {"word": "退貨", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "tuì huò"}, {"word": "換貨", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "huàn huò"}, {"word": "講價", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "jiǎng jià"}, {"word": "集點", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "jí diǎn"}, {"word": "打折", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "dǎ zhé"}, {"word": "請問", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "qǐng wèn"}, {"word": "刷卡", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "shuā kǎ"}, {"word": "付現", "lesson": 5, "lesson_title": "說感受、購物", "pinyin": "fù xiàn"}, {"word": "點飲料", "lesson": 6, "lesson_title": "吃吃喝喝", "pinyin": "diǎn yǐn liào"}, {"word": "量等", "lesson": 7, "lesson_title": "交通方位", "pinyin": "liàng děng"}, {"word": "香蕉", "lesson": 7, "lesson_title": "交通方位", "pinyin": "xiāng jiāo"}, {"word": "蘋果", "lesson": 7, "lesson_title": "交通方位", "pinyin": "píng guǒ"}, {"word": "手機", "lesson": 7, "lesson_title": "交通方位", "pinyin": "shǒu jī"}, {"word": "啤酒", "lesson": 7, "lesson_title": "交通方位", "pinyin": "pí jiǔ"}, {"word": "電腦", "lesson": 7, "lesson_title": "交通方位", "pinyin": "diàn nǎo"}, {"word": "衛生紙", "lesson": 7, "lesson_title": "交通方位", "pinyin": "wèi shēng zhǐ"}, {"word": "飲水機", "lesson": 7, "lesson_title": "交通方位", "pinyin": "yǐn shuǐ jī"}, {"word": "提款機", "lesson": 7, "lesson_title": "交通方位", "pinyin": "tí kuǎn jī"}, {"word": "詢問處", "lesson": 7, "lesson_title": "交通方位", "pinyin": "xún wèn chù"}, {"word": "廁所", "lesson": 7, "lesson_title": "交通方位", "pinyin": "cè suǒ"}, {"word": "樓梯", "lesson": 7, "lesson_title": "交通方位", "pinyin": "lóu tī"}, {"word": "護照", "lesson": 7, "lesson_title": "交通方位", "pinyin": "hù zhào"}, {"word": "體育場", "lesson": 7, "lesson_title": "交通方位", "pinyin": "tǐ yù chǎng"}, {"word": "火車站", "lesson": 7, "lesson_title": "交通方位", "pinyin": "huǒ chē zhàn"}, {"word": "大樓", "lesson": 7, "lesson_title": "交通方位", "pinyin": "dà lóu"}, {"word": "交通卡", "lesson": 7, "lesson_title": "交通方位", "pinyin": "jiāo tōng kǎ"}, {"word": "出口", "lesson": 7, "lesson_title": "交通方位", "pinyin": "chū kǒu"}, {"word": "入口", "lesson": 7, "lesson_title": "交通方位", "pinyin": "rù kǒu"}, {"word": "紅綠燈", "lesson": 7, "lesson_title": "交通方位", "pinyin": "hóng lǜ dēng"}, {"word": "轉角", "lesson": 7, "lesson_title": "交通方位", "pinyin": "zhuǎn jiǎo"}, {"word": "上面", "lesson": 7, "lesson_title": "交通方位", "pinyin": "shàng miàn"}, {"word": "下面", "lesson": 7, "lesson_title": "交通方位", "pinyin": "xià miàn"}, {"word": "左邊", "lesson": 7, "lesson_title": "交通方位", "pinyin": "zuǒ biān"}, {"word": "右邊", "lesson": 7, "lesson_title": "交通方位", "pinyin": "yòu biān"}, {"word": "前面", "lesson": 7, "lesson_title": "交通方位", "pinyin": "qián miàn"}, {"word": "中間", "lesson": 7, "lesson_title": "交通方位", "pinyin": "zhōng jiān"}, {"word": "後面", "lesson": 7, "lesson_title": "交通方位", "pinyin": "hòu miàn"}, {"word": "對面", "lesson": 7, "lesson_title": "交通方位", "pinyin": "duì miàn"}, {"word": "附近", "lesson": 7, "lesson_title": "交通方位", "pinyin": "fù jìn"}, {"word": "騎腳踏車", "lesson": 7, "lesson_title": "交通方位", "pinyin": "qí jiǎo tà chē"}, {"word": "退稅", "lesson": 7, "lesson_title": "交通方位", "pinyin": "tuì shuì"}, {"word": "走到底", "lesson": 7, "lesson_title": "交通方位", "pinyin": "zǒu dào dǐ"}, {"word": "充電", "lesson": 7, "lesson_title": "交通方位", "pinyin": "chōng diàn"}, {"word": "加值", "lesson": 7, "lesson_title": "交通方位", "pinyin": "jiā zhí"}, {"word": "上車", "lesson": 7, "lesson_title": "交通方位", "pinyin": "shàng chē"}, {"word": "下車", "lesson": 7, "lesson_title": "交通方位", "pinyin": "xià chē"}, {"word": "方便", "lesson": 7, "lesson_title": "交通方位", "pinyin": "fāng biàn"}, {"word": "一直", "lesson": 7, "lesson_title": "交通方位", "pinyin": "yī zhí"}, {"word": "差不多", "lesson": 7, "lesson_title": "交通方位", "pinyin": "chà bu duō"}, {"word": "可能", "lesson": 8, "lesson_title": "坐高鐵、搭計程車、去朋友家做客", "pinyin": "kě néng"}, {"word": "条件", "lesson": 8, "lesson_title": "坐高鐵、搭計程車、去朋友家做客", "pinyin": "tiáo jiàn"}, {"word": "交報告", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "jiāo bào gào"}, {"word": "主題", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "zhǔ tí"}, {"word": "黑板", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "hēi bǎn"}, {"word": "粉筆", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "fěn bǐ"}, {"word": "白板", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bái bǎn"}, {"word": "白板筆", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bái bǎn bǐ"}, {"word": "麥克筆", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "mài kè bǐ"}, {"word": "板擦", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bǎn cā"}, {"word": "空調", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "kōng diào"}, {"word": "窗戶", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "chuāng hù"}, {"word": "遙控器", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "yáo kòng qì"}, {"word": "桌子", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "zhuō zi"}, {"word": "椅子", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "yǐ zi"}, {"word": "影印機", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "yǐng yìn jī"}, {"word": "墨水", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "mò shuǐ"}, {"word": "投影機", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "tóu yǐng jī"}, {"word": "時鐘", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "shí zhōng"}, {"word": "筆記本", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bǐ jì běn"}, {"word": "課本", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "kè běn"}, {"word": "麥克風", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "mài kè fēng"}, {"word": "電風扇", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "diàn fēng shàn"}, {"word": "櫃子", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "guì zi"}, {"word": "影印紙", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "yǐng yìn zhǐ"}, {"word": "考卷", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "kǎo juàn"}, {"word": "問卷", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "wèn juǎn"}, {"word": "資料", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "zī liào"}, {"word": "講義", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "jiǎng yì"}, {"word": "學習單", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "xué xí dān"}, {"word": "作業", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "zuò yè"}, {"word": "報告", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bào gào"}, {"word": "班長", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bān zhǎng"}, {"word": "值日生", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "zhí rì shēng"}, {"word": "小老師", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "xiǎo lǎo shī"}, {"word": "圖書館", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "tú shū guǎn"}, {"word": "導師室", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "dǎo shī shì"}, {"word": "辦公室", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "bàn gōng shì"}, {"word": "教學樓", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "jiào xué lóu"}, {"word": "操場", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "cāo chǎng"}, {"word": "活動中心", "lesson": 9, "lesson_title": "電腦壞了！請求和指令", "pinyin": "huó dòng zhōng xīn"}, {"word": "眼睛", "lesson": 10, "lesson_title": "生病了", "pinyin": "yǎn jīng"}, {"word": "鼻子", "lesson": 10, "lesson_title": "生病了", "pinyin": "bí zi"}, {"word": "嘴巴", "lesson": 10, "lesson_title": "生病了", "pinyin": "zuǐ bā"}, {"word": "牙齒", "lesson": 10, "lesson_title": "生病了", "pinyin": "yá chǐ"}, {"word": "喉嚨", "lesson": 10, "lesson_title": "生病了", "pinyin": "hóu lóng"}, {"word": "肩膀", "lesson": 10, "lesson_title": "生病了", "pinyin": "jiān bǎng"}, {"word": "肚子", "lesson": 10, "lesson_title": "生病了", "pinyin": "dù zi"}, {"word": "感冒", "lesson": 10, "lesson_title": "生病了", "pinyin": "gǎn mào"}, {"word": "流感", "lesson": 10, "lesson_title": "生病了", "pinyin": "liú gǎn"}, {"word": "流鼻水", "lesson": 10, "lesson_title": "生病了", "pinyin": "liú bí shuǐ"}, {"word": "流鼻血", "lesson": 10, "lesson_title": "生病了", "pinyin": "liú bí xuè"}, {"word": "拉肚子", "lesson": 10, "lesson_title": "生病了", "pinyin": "lā dù zi"}, {"word": "頭暈", "lesson": 10, "lesson_title": "生病了", "pinyin": "tóu yūn"}, {"word": "花粉症", "lesson": 10, "lesson_title": "生病了", "pinyin": "huā fěn zhèng"}, {"word": "不舒服", "lesson": 10, "lesson_title": "生病了", "pinyin": "bù shū fu"}, {"word": "受傷", "lesson": 10, "lesson_title": "生病了", "pinyin": "shòu shāng"}, {"word": "看醫生", "lesson": 10, "lesson_title": "生病了", "pinyin": "kàn yī shēng"}, {"word": "內科", "lesson": 10, "lesson_title": "生病了", "pinyin": "nèi kē"}, {"word": "打針", "lesson": 10, "lesson_title": "生病了", "pinyin": "dǎ zhēn"}, {"word": "護士", "lesson": 10, "lesson_title": "生病了", "pinyin": "hù shi"}, {"word": "藥局", "lesson": 10, "lesson_title": "生病了", "pinyin": "yào jú"}, {"word": "吃藥", "lesson": 10, "lesson_title": "生病了", "pinyin": "chī yào"}, {"word": "掛號", "lesson": 10, "lesson_title": "生病了", "pinyin": "guà hào"}, {"word": "批價", "lesson": 10, "lesson_title": "生病了", "pinyin": "pī jià"}, {"word": "注意", "lesson": 10, "lesson_title": "生病了", "pinyin": "zhù yì"}, {"word": "檢查", "lesson": 10, "lesson_title": "生病了", "pinyin": "jiǎn chá"}, {"word": "健保", "lesson": 10, "lesson_title": "生病了", "pinyin": "jiàn bǎo"}, {"word": "要緊", "lesson": 10, "lesson_title": "生病了", "pinyin": "yào jǐn"}, {"word": "上網課", "lesson": 10, "lesson_title": "生病了", "pinyin": "shàng wǎng kè"}, {"word": "色狼", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "sè láng"}, {"word": "地震!", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "dì zhèn !"}, {"word": "盜刷", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "dào shuā"}, {"word": "警察局", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "jǐng chá jú"}, {"word": "派出所", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "pài chū suǒ"}, {"word": "馬上", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "mǎ shàng"}, {"word": "倒了", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "dào le"}, {"word": "車禍", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "chē huò"}, {"word": "網路", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "wǎng lù"}, {"word": "賬號", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "zhàng hào"}, {"word": "鑰匙", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "yào shi"}, {"word": "發現", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "fā xiàn"}, {"word": "口罩", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "kǒu zhào"}, {"word": "地震", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "dì zhèn"}, {"word": "颱風", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "tái fēng"}, {"word": "水災", "lesson": 11, "lesson_title": "錢包不見了！", "pinyin": "shuǐ zāi"}, {"word": "行事曆", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "xíng shì lì"}, {"word": "課表", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "kè biǎo"}, {"word": "體驗課", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "tǐ yàn kè"}, {"word": "文化週", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "wén huà zhōu"}, {"word": "放假", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "fàng jià"}, {"word": "暑假", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "shǔ jià"}, {"word": "寒假", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "hán jià"}, {"word": "颱風假", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "tái fēng jiǎ"}, {"word": "代課", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "dài kè"}, {"word": "校慶", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "xiào qìng"}, {"word": "運動會", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "yùn dòng huì"}, {"word": "午休", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "wǔ xiū"}, {"word": "開始", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "kāi shǐ"}, {"word": "學期", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "xué qī"}, {"word": "學年", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "xué nián"}, {"word": "開學", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "kāi xué"}, {"word": "畢業", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "bì yè"}, {"word": "考試", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "kǎo shì"}, {"word": "選課", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "xuǎn kè"}, {"word": "輔導課", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "fǔ dǎo kè"}, {"word": "休業式", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "xiū yè shì"}, {"word": "比賽", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "bǐ sài"}, {"word": "社團", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "shè tuán"}, {"word": "發表", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "fā biǎo"}, {"word": "做簡報", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "zuò jiǎn bào"}, {"word": "表演", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "biǎo yǎn"}, {"word": "壓力", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "yā lì"}, {"word": "有意義", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "yǒu yì yì"}, {"word": "和服", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "hé fú"}, {"word": "書法", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "shū fǎ"}, {"word": "茶道", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "chá dào"}, {"word": "插花", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "chā huā"}, {"word": "手作", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "shǒu zuò"}, {"word": "日本禮儀", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "rì běn lǐ yí"}, {"word": "折紙", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "zhé zhǐ"}, {"word": "水引", "lesson": 12, "lesson_title": "課表和行事曆", "pinyin": "shuǐ yǐn"}, {"word": "繞口令", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "rào kǒu lìng"}, {"word": "描寫", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "miáo xiě"}, {"word": "打籃球", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "dǎ lán qiú"}, {"word": "看比賽", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "kàn bǐ sài"}, {"word": "奇怪", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "qí guài"}, {"word": "不錯", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "bù cuò"}, {"word": "流利", "lesson": 13, "lesson_title": "你說中文說得真好！", "pinyin": "liú lì"}, {"word": "大家好", "pinyin": "dà jiā hǎo", "lesson": 19, "lesson_title": "總複習"}, {"word": "不客氣", "pinyin": "bù kè qi", "lesson": 19, "lesson_title": "總複習"}, {"word": "請", "pinyin": "qǐng", "lesson": 19, "lesson_title": "總複習"}, {"word": "謝謝", "pinyin": "xiè xie", "lesson": 19, "lesson_title": "總複習"}, {"word": "對不起", "pinyin": "duì bu qǐ", "lesson": 19, "lesson_title": "總複習"}, {"word": "沒關係", "pinyin": "méi guān xi", "lesson": 19, "lesson_title": "總複習"}, {"word": "不好意思", "pinyin": "bù hǎo yì si", "lesson": 19, "lesson_title": "總複習"}, {"word": "再見", "pinyin": "zài jiàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "明天見", "pinyin": "míng tiān jiàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "你們", "pinyin": "nǐ men", "lesson": 19, "lesson_title": "總複習"}, {"word": "我們", "pinyin": "wǒ men", "lesson": 19, "lesson_title": "總複習"}, {"word": "他們", "pinyin": "tā men", "lesson": 19, "lesson_title": "總複習"}, {"word": "喜歡", "pinyin": "xǐ huān", "lesson": 19, "lesson_title": "總複習"}, {"word": "愛吃", "pinyin": "ài chī", "lesson": 19, "lesson_title": "總複習"}, {"word": "小狗", "pinyin": "xiǎo gǒu", "lesson": 19, "lesson_title": "總複習"}, {"word": "小貓", "pinyin": "xiǎo māo", "lesson": 19, "lesson_title": "總複習"}, {"word": "拉麵", "pinyin": "lā miàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "咖啡", "pinyin": "kā fēi", "lesson": 19, "lesson_title": "總複習"}, {"word": "茶", "pinyin": "chá", "lesson": 19, "lesson_title": "總複習"}, {"word": "水果", "pinyin": "shuǐ guǒ", "lesson": 19, "lesson_title": "總複習"}, {"word": "漢堡", "pinyin": "hàn bǎo", "lesson": 19, "lesson_title": "總複習"}, {"word": "看電影", "pinyin": "kàn diàn yǐng", "lesson": 19, "lesson_title": "總複習"}, {"word": "看電視", "pinyin": "kàn diàn shì", "lesson": 19, "lesson_title": "總複習"}, {"word": "跑步", "pinyin": "pǎo bù", "lesson": 19, "lesson_title": "總複習"}, {"word": "照相", "pinyin": "zhào xiàng", "lesson": 19, "lesson_title": "總複習"}, {"word": "看書", "pinyin": "kàn shū", "lesson": 19, "lesson_title": "總複習"}, {"word": "早安", "pinyin": "zǎo ān", "lesson": 19, "lesson_title": "總複習"}, {"word": "午安", "pinyin": "wǔ ān", "lesson": 19, "lesson_title": "總複習"}, {"word": "晚安", "pinyin": "wǎn ān", "lesson": 19, "lesson_title": "總複習"}, {"word": "校長", "pinyin": "xiào zhǎng", "lesson": 19, "lesson_title": "總複習"}, {"word": "老師", "pinyin": "lǎo shī", "lesson": 19, "lesson_title": "總複習"}, {"word": "主任", "pinyin": "zhǔ rèn", "lesson": 19, "lesson_title": "總複習"}, {"word": "先生", "pinyin": "xiān shēng", "lesson": 19, "lesson_title": "總複習"}, {"word": "小姐", "pinyin": "xiǎo jiě", "lesson": 19, "lesson_title": "總複習"}, {"word": "阿姨", "pinyin": "ā yí", "lesson": 19, "lesson_title": "總複習"}, {"word": "太太", "pinyin": "tài tai", "lesson": 19, "lesson_title": "總複習"}, {"word": "媽媽", "pinyin": "mā ma", "lesson": 19, "lesson_title": "總複習"}, {"word": "老闆", "pinyin": "lǎo bǎn", "lesson": 19, "lesson_title": "總複習"}, {"word": "老闆娘", "pinyin": "lǎo bǎn niáng", "lesson": 19, "lesson_title": "總複習"}, {"word": "一萬", "pinyin": "yī wàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "兩千", "pinyin": "liǎng qiān", "lesson": 19, "lesson_title": "總複習"}, {"word": "五百", "pinyin": "wǔ bǎi", "lesson": 19, "lesson_title": "總複習"}, {"word": "有課", "pinyin": "yǒu kè", "lesson": 19, "lesson_title": "總複習"}, {"word": "要去", "pinyin": "yào qù", "lesson": 19, "lesson_title": "總複習"}, {"word": "跳舞", "pinyin": "tiào wǔ", "lesson": 19, "lesson_title": "總複習"}, {"word": "唱歌", "pinyin": "chàng gē", "lesson": 19, "lesson_title": "總複習"}, {"word": "聽音樂", "pinyin": "tīng yīn yuè", "lesson": 19, "lesson_title": "總複習"}, {"word": "讀書", "pinyin": "dú shū", "lesson": 19, "lesson_title": "總複習"}, {"word": "做作業", "pinyin": "zuò zuò yè", "lesson": 19, "lesson_title": "總複習"}, {"word": "騎車", "pinyin": "qí chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "打球", "pinyin": "dǎ qiú", "lesson": 19, "lesson_title": "總複習"}, {"word": "游泳", "pinyin": "yóu yǒng", "lesson": 19, "lesson_title": "總複習"}, {"word": "健身", "pinyin": "jiàn shēn", "lesson": 19, "lesson_title": "總複習"}, {"word": "買東西", "pinyin": "mǎi dōng xi", "lesson": 19, "lesson_title": "總複習"}, {"word": "吃飯", "pinyin": "chī fàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "做飯", "pinyin": "zuò fàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "睡覺", "pinyin": "shuì jiào", "lesson": 19, "lesson_title": "總複習"}, {"word": "見面", "pinyin": "jiàn miàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "上課", "pinyin": "shàng kè", "lesson": 19, "lesson_title": "總複習"}, {"word": "下課", "pinyin": "xià kè", "lesson": 19, "lesson_title": "總複習"}, {"word": "回家", "pinyin": "huí jiā", "lesson": 19, "lesson_title": "總複習"}, {"word": "學校", "pinyin": "xué xiào", "lesson": 19, "lesson_title": "總複習"}, {"word": "公園", "pinyin": "gōng yuán", "lesson": 19, "lesson_title": "總複習"}, {"word": "夜市", "pinyin": "yè shì", "lesson": 19, "lesson_title": "總複習"}, {"word": "咖啡店", "pinyin": "kā fēi diàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "車站", "pinyin": "chē zhàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "餐廳", "pinyin": "cān tīng", "lesson": 19, "lesson_title": "總複習"}, {"word": "電影院", "pinyin": "diàn yǐng yuàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "超市", "pinyin": "chāo shì", "lesson": 19, "lesson_title": "總複習"}, {"word": "超商", "pinyin": "chāo shāng", "lesson": 19, "lesson_title": "總複習"}, {"word": "外面", "pinyin": "wài miàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "早上", "pinyin": "zǎo shàng", "lesson": 19, "lesson_title": "總複習"}, {"word": "上午", "pinyin": "shàng wǔ", "lesson": 19, "lesson_title": "總複習"}, {"word": "中午", "pinyin": "zhōng wǔ", "lesson": 19, "lesson_title": "總複習"}, {"word": "下午", "pinyin": "xià wǔ", "lesson": 19, "lesson_title": "總複習"}, {"word": "晚上", "pinyin": "wǎn shàng", "lesson": 19, "lesson_title": "總複習"}, {"word": "最近", "pinyin": "zuì jìn", "lesson": 19, "lesson_title": "總複習"}, {"word": "週末", "pinyin": "zhōu mò", "lesson": 19, "lesson_title": "總複習"}, {"word": "每天", "pinyin": "měi tiān", "lesson": 19, "lesson_title": "總複習"}, {"word": "現在", "pinyin": "xiàn zài", "lesson": 19, "lesson_title": "總複習"}, {"word": "售票處", "pinyin": "shòu piào chù", "lesson": 19, "lesson_title": "總複習"}, {"word": "單程", "pinyin": "dān chéng", "lesson": 19, "lesson_title": "總複習"}, {"word": "去程", "pinyin": "qù chéng", "lesson": 19, "lesson_title": "總複習"}, {"word": "回程", "pinyin": "huí chéng", "lesson": 19, "lesson_title": "總複習"}, {"word": "早鳥", "pinyin": "zǎo niǎo", "lesson": 19, "lesson_title": "總複習"}, {"word": "來得及", "pinyin": "lái dé jí", "lesson": 19, "lesson_title": "總複習"}, {"word": "來不及", "pinyin": "lái bù jí", "lesson": 19, "lesson_title": "總複習"}, {"word": "準點", "pinyin": "zhǔn diǎn", "lesson": 19, "lesson_title": "總複習"}, {"word": "誤點", "pinyin": "wù diǎn", "lesson": 19, "lesson_title": "總複習"}, {"word": "停開", "pinyin": "tíng kāi", "lesson": 19, "lesson_title": "總複習"}, {"word": "高鐵", "pinyin": "gāo tiě", "lesson": 19, "lesson_title": "總複習"}, {"word": "高速公路", "pinyin": "gāo sù gōng lù", "lesson": 19, "lesson_title": "總複習"}, {"word": "地址", "pinyin": "dì zhǐ", "lesson": 19, "lesson_title": "總複習"}, {"word": "時刻表", "pinyin": "shí kè biǎo", "lesson": 19, "lesson_title": "總複習"}, {"word": "上一班車", "pinyin": "shàng yī bān chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "下一班車", "pinyin": "xià yī bān chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "抱歉", "pinyin": "bào qiàn", "lesson": 19, "lesson_title": "總複習"}, {"word": "地標", "pinyin": "dì biāo", "lesson": 19, "lesson_title": "總複習"}, {"word": "摩托車", "pinyin": "mó tuō chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "計程車", "pinyin": "jì chéng chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "塞車", "pinyin": "sāi chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "大概", "pinyin": "dà gài", "lesson": 19, "lesson_title": "總複習"}, {"word": "叫車", "pinyin": "jiào chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "會員", "pinyin": "huì yuán", "lesson": 19, "lesson_title": "總複習"}, {"word": "轉車", "pinyin": "zhuǎn chē", "lesson": 19, "lesson_title": "總複習"}, {"word": "請客", "pinyin": "qǐng kè", "lesson": 19, "lesson_title": "總複習"}, {"word": "做客", "pinyin": "zuò kè", "lesson": 19, "lesson_title": "總複習"}, {"word": "聊天", "pinyin": "liáo tiān", "lesson": 19, "lesson_title": "總複習"}, {"word": "爬山", "pinyin": "pá shān", "lesson": 19, "lesson_title": "總複習"}, {"word": "帶", "pinyin": "dài", "lesson": 19, "lesson_title": "總複習"}, {"word": "接", "pinyin": "jiē", "lesson": 19, "lesson_title": "總複習"}, {"word": "送", "pinyin": "sòng", "lesson": 19, "lesson_title": "總複習"}, {"word": "伴手禮", "pinyin": "bàn shǒu lǐ", "lesson": 19, "lesson_title": "總複習"}, {"word": "別客氣", "pinyin": "bié kè qi", "lesson": 19, "lesson_title": "總複習"}, {"word": "年輕", "pinyin": "nián qīng", "lesson": 19, "lesson_title": "總複習"}, {"word": "開心", "pinyin": "kāi xīn", "lesson": 19, "lesson_title": "總複習"}, {"word": "菜單", "pinyin": "cài dān", "lesson": 19, "lesson_title": "總複習"}, {"word": "小菜", "pinyin": "xiǎo cài", "lesson": 19, "lesson_title": "總複習"}, {"word": "袋子", "pinyin": "dài zi", "lesson": 19, "lesson_title": "總複習"}, {"word": "購物袋", "pinyin": "gòu wù dài", "lesson": 19, "lesson_title": "總複習"}, {"word": "零食", "pinyin": "líng shí", "lesson": 19, "lesson_title": "總複習"}, {"word": "小吃", "pinyin": "xiǎo chī", "lesson": 19, "lesson_title": "總複習"}, {"word": "珍珠奶茶", "pinyin": "zhēn zhū nǎi chá", "lesson": 19, "lesson_title": "總複習"}, {"word": "綜合", "pinyin": "zōng hé", "lesson": 19, "lesson_title": "總複習"}, {"word": "口味", "pinyin": "kǒu wèi", "lesson": 19, "lesson_title": "總複習"}, {"word": "內用", "pinyin": "nèi yòng", "lesson": 19, "lesson_title": "總複習"}, {"word": "外帶", "pinyin": "wài dài", "lesson": 19, "lesson_title": "總複習"}, {"word": "別的", "pinyin": "bié de", "lesson": 19, "lesson_title": "總複習"}, {"word": "位子", "pinyin": "wèi zi", "lesson": 19, "lesson_title": "總複習"}, {"word": "非吸煙區", "pinyin": "fēi xī yān qū", "lesson": 19, "lesson_title": "總複習"}, {"word": "熱開水", "pinyin": "rè kāi shuǐ", "lesson": 19, "lesson_title": "總複習"}, {"word": "一份", "pinyin": "yī fèn", "lesson": 19, "lesson_title": "總複習"}, {"word": "一支", "pinyin": "yī zhī", "lesson": 19, "lesson_title": "總複習"}, {"word": "一雙", "pinyin": "yī shuāng", "lesson": 19, "lesson_title": "總複習"}, {"word": "胡椒", "pinyin": "hú jiāo", "lesson": 19, "lesson_title": "總複習"}, {"word": "辣椒", "pinyin": "là jiāo", "lesson": 19, "lesson_title": "總複習"}, {"word": "香菜", "pinyin": "xiāng cài", "lesson": 19, "lesson_title": "總複習"}, {"word": "蟲", "pinyin": "chóng", "lesson": 19, "lesson_title": "總複習"}, {"word": "脆", "pinyin": "cuì", "lesson": 19, "lesson_title": "總複習"}, {"word": "酸", "pinyin": "suān", "lesson": 19, "lesson_title": "總複習"}, {"word": "甜", "pinyin": "tián", "lesson": 19, "lesson_title": "總複習"}, {"word": "苦", "pinyin": "kǔ", "lesson": 19, "lesson_title": "總複習"}, {"word": "辣", "pinyin": "là", "lesson": 19, "lesson_title": "總複習"}, {"word": "鹹", "pinyin": "xián", "lesson": 19, "lesson_title": "總複習"}, {"word": "有名", "pinyin": "yǒu míng", "lesson": 19, "lesson_title": "總複習"}, {"word": "厲害", "pinyin": "lì hai", "lesson": 19, "lesson_title": "總複習"}, {"word": "教", "pinyin": "jiāo", "lesson": 19, "lesson_title": "總複習"}, {"word": "點", "pinyin": "diǎn", "lesson": 19, "lesson_title": "總複習"}, {"word": "給", "pinyin": "gěi", "lesson": 19, "lesson_title": "總複習"}, {"word": "聽說", "pinyin": "tīng shuō", "lesson": 19, "lesson_title": "總複習"}, {"word": "加料", "pinyin": "jiā liào", "lesson": 19, "lesson_title": "總複習"}, {"word": "蒸", "pinyin": "zhēng", "lesson": 19, "lesson_title": "總複習"}, {"word": "煮", "pinyin": "zhǔ", "lesson": 19, "lesson_title": "總複習"}, {"word": "炒", "pinyin": "chǎo", "lesson": 19, "lesson_title": "總複習"}, {"word": "炸", "pinyin": "zhà", "lesson": 19, "lesson_title": "總複習"}, {"word": "煎", "pinyin": "jiān", "lesson": 19, "lesson_title": "總複習"}];
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function shuffle(a){ return [...a].sort(() => Math.random() - .5) }
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  // 修正 TTS 發音：面→麵（確保讀 miàn）；還→環（確保讀 huán）；不舒服的服讀輕聲
+  text = text.replace(/面/g, '麵').replace(/還書/g, '環書').replace(/不舒服/g, '不舒fu').replace(/背著/g, '揹著').replace(/連假/g, '連價').replace(/為什麼/g, '喂什麼').replace(/教和服/g, '交和服').replace(/教浴衣/g, '交浴衣').replace(/好耶！/g, '好！').replace(/好耶/g, '好').replace(/出身地/g, '出身帝').replace(/出生地/g, '出生帝');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-TW'; u.rate = 0.45;
+
+  function doSpeak(){
+    const voices = window.speechSynthesis.getVoices();
+    // 優先選擇正統台灣華語語音
+    const twVoice =
+      voices.find(v => v.lang === 'zh-TW' && /Taiwan|Meijia|Tingting|Yating/i.test(v.name)) ||
+      voices.find(v => v.lang === 'zh-TW') ||
+      voices.find(v => v.lang.startsWith('zh'));
+    if (twVoice) u.voice = twVoice;
+    window.speechSynthesis.speak(u);
+  }
+
+  if (window.speechSynthesis.getVoices().length > 0) {
+    doSpeak();
+  } else {
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.onvoiceschanged = null;
+      doSpeak();
+    };
+  }
+}
+function buildRuby(char, pinyin){
+  // 把 pinyin 拆成 token：拼音音節 或 標點符號
+  const pyTokens = [];
+  const pyRe = /[bpmfdtnlgkhjqxzcsryw][a-z\u0101\u00e1\u01ce\u00e0\u0113\u00e9\u011b\u00e8\u012b\u00ed\u01d0\u00ec\u014d\u00f3\u01d2\u00f2\u016b\u00fa\u01d4\u00f9\u01d6\u01d8\u01da\u01dc]*|[\u0101\u00e1\u01ce\u00e0\u0113\u00e9\u011b\u00e8\u012b\u00ed\u01d0\u00ec\u014d\u00f3\u01d2\u00f2\u016b\u00fa\u01d4\u00f9\u01d6\u01d8\u01da\u01dc][a-z\u0101\u00e1\u01ce\u00e0\u0113\u00e9\u011b\u00e8\u012b\u00ed\u01d0\u00ec\u014d\u00f3\u01d2\u00f2\u016b\u00fa\u01d4\u00f9\u01d6\u01d8\u01da\u01dc]*|[^\x20a-z\u0101\u00e1\u01ce\u00e0\u0113\u00e9\u011b\u00e8\u012b\u00ed\u01d0\u00ec\u014d\u00f3\u01d2\u00f2\u016b\u00fa\u01d4\u00f9\u01d6\u01d8\u01da\u01dc]/g;
+  let pm;
+  while((pm = pyRe.exec(pinyin)) !== null) pyTokens.push(pm[0]);
+
+  // 把 char 拆成 token，括號群組整體為一個 token
+  const chTokens = [];
+  const chRe = /\uff08[^\uff08\uff09]*\uff09|\([^()]*\)|\u25cb+|[^\s]/g;
+  let cm;
+  while((cm = chRe.exec(char)) !== null) chTokens.push(cm[0]);
+
+  const isPunct = s => /^[\uff0c\u3002\uff01\uff1f\u3001\uff1a\uff1b\u300c\u300d\u3010\u3011\uff5e\uff01\uff1f\u25cb]/.test(s) || s === '\uff5e' || s === '~';
+  const isAlpha = s => /^[a-z\u0101\u00e1\u01ce\u00e0\u0113\u00e9\u011b\u00e8\u012b\u00ed\u01d0\u00ec\u014d\u00f3\u01d2\u00f2\u016b\u00fa\u01d4\u00f9\u01d6\u01d8\u01da\u01dc]/i.test(s);
+
+  let ci = 0, pi = 0;
+  const pairs = [];
+
+  while(ci < chTokens.length){
+    const ch = chTokens[ci];
+    if(/^\uff08/.test(ch)){
+      pairs.push(`<div class="fc-ruby-pair"><div class="fc-ruby-punct" style="font-size:26px">${ch}</div><div class="fc-ruby-py">&nbsp;</div></div>`);
+      ci++;
+    } else if(isPunct(ch)){
+      pairs.push(`<div class="fc-ruby-pair"><div class="fc-ruby-punct">${ch}</div><div class="fc-ruby-py">&nbsp;</div></div>`);
+      ci++;
+      if(pi < pyTokens.length && isPunct(pyTokens[pi])) pi++;
+    } else {
+      while(pi < pyTokens.length && !isAlpha(pyTokens[pi])) pi++;
+      const syllable = pyTokens[pi] || '';
+      pairs.push(`<div class="fc-ruby-pair"><div class="fc-ruby-ch">${ch}</div><div class="fc-ruby-py">${syllable}</div></div>`);
+      ci++; if(syllable) pi++;
+    }
+  }
+  return `<div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:0">${pairs.join('')}</div>`;
+}
+
+function showPortal(){ showScreen('vocab-marquee-screen'); vmShow('menu'); }
+
+const VM_SPEED=4000;
+let vmMode='pinyin',vmIdx=0,vmCanNext=false,vmAnimId=null;
+
+function vmShow(s){
+  document.getElementById('vm-menu').style.display=(s==='menu')?'flex':'none';
+  document.getElementById('vm-game').style.display=(s==='game')?'flex':'none';
+  document.getElementById('vm-done').style.display=(s==='done')?'flex':'none';
+}
+function vmGoMenu(){if(vmAnimId){cancelAnimationFrame(vmAnimId);vmAnimId=null;}showPortal();}
+function vmStartMode(m){
+  vmMode=m;try{const v=localStorage.getItem('vmq_'+m);vmIdx=v!=null?Math.max(0,Math.min(+v,VM_CARDS.length-1)):0;}catch(e){vmIdx=0;}
+  document.getElementById('vm-mode-label').textContent=m==='pinyin'?'拼音':'詞語';
+  vmShow('game');vmLaunch();
+}
+function vmRestartSame(){vmIdx=0;vmShow('game');vmLaunch();}
+function vmLaunch(){
+  if(vmIdx>=VM_CARDS.length){vmShow('done');return;}
+  const card=VM_CARDS[vmIdx];
+  const el=document.getElementById('vm-marquee-el');
+  const btn=document.getElementById('vm-next-btn');
+  document.getElementById('vm-lesson-tag').textContent='D'+card.lesson;
+  document.getElementById('vm-counter').textContent=(vmIdx+1)+' / '+VM_CARDS.length;
+  document.getElementById('vm-progress-fill').style.width=((vmIdx+1)/VM_CARDS.length*100)+'%';
+
+  // Set text and style
+  el.textContent = vmMode==='pinyin' ? card.pinyin : card.word;
+  if(vmMode==='pinyin'){
+    el.style.fontSize='5.5rem';
+    el.style.letterSpacing='6px';
+    el.style.color='var(--blue-light)';
+    el.style.fontFamily='inherit';
+  } else {
+    el.style.fontSize='6.5rem';
+    el.style.letterSpacing='10px';
+    el.style.color='var(--text)';
+    el.style.fontFamily='"Noto Serif TC",serif';
+  }
+  el.style.position='absolute';
+  el.style.top='50%';
+  el.style.whiteSpace='nowrap';
+  el.style.fontWeight='900';
+  el.style.pointerEvents='none';
+  el.style.willChange='transform';
+  el.style.visibility='hidden';
+  el.style.transform='translateY(-50%) translateX(0px)';
+
+  btn.disabled=true; btn.style.opacity='0.3'; vmCanNext=false;
+  if(vmAnimId){cancelAnimationFrame(vmAnimId);vmAnimId=null;}
+
+  // Wait for fonts/layout then animate
+  setTimeout(()=>{
+    const sw = window.innerWidth;
+    // Measure text: make visible off-screen
+    el.style.left = '-9999px';
+    el.style.visibility = 'visible';
+    const ew = el.offsetWidth || 500;
+    el.style.left = '';
+    el.style.visibility = 'hidden';
+
+    const sx = sw + 20;
+    const ex = -(ew + 60);
+    const startTime = performance.now();
+
+    el.style.transform = 'translateY(-50%) translateX(' + sx + 'px)';
+    el.style.visibility = 'visible';
+
+    function tick(now){
+      const t = Math.min((now - startTime) / VM_SPEED, 1);
+      el.style.transform = 'translateY(-50%) translateX(' + (sx + (ex - sx) * t) + 'px)';
+      if(t < 1){
+        vmAnimId = requestAnimationFrame(tick);
+      } else {
+        el.style.visibility = 'hidden';
+        vmAnimId = null;
+        vmCanNext = true;
+        btn.disabled = false;
+        btn.style.opacity = '1';
+      }
+    }
+    vmAnimId = requestAnimationFrame(tick);
+  }, 80);
+
+  try{localStorage.setItem('vmq_'+vmMode,vmIdx);}catch(e){}
+}
+function vmDoNext(){
+  if(!vmCanNext)return;
+  if(vmIdx>=VM_CARDS.length-1){vmShow('done');return;}
+  vmIdx++;vmLaunch();
+}
+function vmSpeakCurrent(){
+  if(vmIdx>=VM_CARDS.length)return;
+  let word=VM_CARDS[vmIdx].word;
+  word=word.replace(/面/g,'麵').replace(/還書/g,'環書').replace(/出身地/g,'出身帝').replace(/出生地/g,'出生帝').replace(/連假/g,'連價').replace(/為什麼/g,'喂什麼');
+  const u=new SpeechSynthesisUtterance(word);
+  u.lang='zh-TW';u.rate=0.82;
+  const voices=window.speechSynthesis.getVoices();
+  const twVoice=voices.find(v=>v.lang==='zh-TW'&&/Taiwan|Meijia|Tingting|Yating/i.test(v.name))||voices.find(v=>v.lang==='zh-TW')||voices.find(v=>v.lang.startsWith('zh'));
+  if(twVoice)u.voice=twVoice;
+  window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+}
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('vocab-marquee-screen').classList.contains('active')&&document.getElementById('vm-game').style.display==='flex'){
+    if((e.key==='ArrowDown'||e.key===' '||e.key==='ArrowRight')&&vmCanNext){e.preventDefault();vmDoNext();}
+    if(e.key==='Enter')vmSpeakCurrent();
+  }
+});
+
+
+window.addEventListener('DOMContentLoaded', function(){
+  showScreen('vocab-marquee-screen');
+  vmShow('menu');
+});
+</script>
+</body>
+</html>
